@@ -42,9 +42,10 @@ class CRG3(nn.Module):
         self.cfg = cfg
         self.modalities = tuple(cfg.modalities)
         d = cfg.hidden
+        input_dropout = cfg.dropout if cfg.input_dropout is None else cfg.input_dropout
         self.input_proj = nn.ModuleDict({
             m: nn.Sequential(nn.Linear(feature_dims[MODALITY_FEATURES[m]], d),
-                             nn.LayerNorm(d), nn.Dropout(cfg.dropout))
+                             nn.LayerNorm(d), nn.Dropout(input_dropout))
             for m in self.modalities
         })
         self.graph = AttentionGraphEncoder(cfg)
@@ -112,8 +113,9 @@ class CRG3(nn.Module):
         if "modality_logits" in output:
             logits = output["modality_logits"][valid].float()
             targets = class_ids[:, None].expand(-1, logits.shape[1])
-            modality_ce = loss_function(logits.flatten(0, 1), targets.reshape(-1))
-            losses.update(loss=main + self.cfg.modality_loss_weight * modality_ce, modality_loss=modality_ce)
+            modality_loss = loss_function(logits.flatten(0, 1), targets.reshape(-1))
+            losses.update(loss=main + self.cfg.modality_loss_weight * modality_loss,
+                          modality_loss=modality_loss)
         return losses
 
     @torch.no_grad()

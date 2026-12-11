@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+/checkpoint/
+/data_extractor/
+/outputs/

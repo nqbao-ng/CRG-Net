@@ -48,7 +48,7 @@ class GatedRoleScanMixer(SelectiveStateScan):
     Only the target is projected when read_position is supplied. There is no
     split input projection, output z gate, learned local kernel or expansion.
     """
-    def __init__(self, d_model, d_state=16, d_conv=4):
+    def __init__(self, d_model, d_state=16, d_conv=4, *, no_causal_local_mixing=False):
         nn.Module.__init__(self)
         self.d_inner, self.d_state = d_model, d_state
         self.dt_rank = math.ceil(d_model / 16)
@@ -60,7 +60,10 @@ class GatedRoleScanMixer(SelectiveStateScan):
         # convolution. Its weights are discarded; no convolution runs at runtime.
         initial_local = nn.Conv1d(d_model, d_model, d_conv, groups=d_model, padding=d_conv - 1)
         self._init_state_parameters()
-        self.local = GatedLocalMixer(d_model, d_conv, initial_local.bias)
+        # Construct the same reference to preserve initialization of all common
+        # parameters and subsequent blocks, then remove every GMU-only parameter.
+        local = GatedLocalMixer(d_model, d_conv, initial_local.bias)
+        self.local = nn.Identity() if no_causal_local_mixing else local
 
     def forward(self, x, read_position=None):
         y = self.selective_scan(self.local(x))
@@ -71,11 +74,12 @@ class GatedRoleScanMixer(SelectiveStateScan):
 
 class MeanPooledRoleMixer(nn.Module):
     """Keep the GMU and projection; mean-pool present role outputs in place of SSM."""
-    def __init__(self, d_model, d_state=16, d_conv=4):
+    def __init__(self, d_model, d_state=16, d_conv=4, *, no_causal_local_mixing=False):
         super().__init__()
         # Draw the same initialization, then retain only the shared components.
         # SSM parameters are not registered or used by this ablation.
-        reference = GatedRoleScanMixer(d_model, d_state, d_conv)
+        reference = GatedRoleScanMixer(d_model, d_state, d_conv,
+                                      no_causal_local_mixing=no_causal_local_mixing)
         self.out_proj = reference.out_proj
         self.local = reference.local
 
@@ -94,11 +98,13 @@ class MeanPooledRoleMixer(nn.Module):
 
 class GatedRoleScanBlock(nn.Module):
     """Pre-normalize roles and add the residual to the scan update."""
-    def __init__(self, d_model, d_state=16, d_conv=4, *, no_selective_scan=False):
+    def __init__(self, d_model, d_state=16, d_conv=4, *, no_selective_scan=False,
+                 no_causal_local_mixing=False):
         super().__init__()
         self.norm = RMSNorm(d_model)
         mixer = MeanPooledRoleMixer if no_selective_scan else GatedRoleScanMixer
-        self.mixer = mixer(d_model, d_state, d_conv)
+        self.mixer = mixer(d_model, d_state, d_conv,
+                           no_causal_local_mixing=no_causal_local_mixing)
 
     def forward(self, x, read_position=None):
         update = self.mixer(self.norm(x), read_position)
