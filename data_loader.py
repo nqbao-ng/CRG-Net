@@ -1,4 +1,4 @@
-"""GraphSmile pickle adapter and shared causal graph support for CRG-3.
+"""GraphSmile pickle adapter and shared causal graph support for CRG-Net.
 
 Only the precomputed textf0, audio, visual, speakers, emotion labels and
 official train/test dialogue IDs are read. GraphSmile model modules are unused.

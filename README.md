@@ -13,15 +13,13 @@ cd CRG-Net
 
 Use Python 3.12 or 3.13. Place the two feature files in `data_extractor/` as `iemocap_multi_features.pkl` and `meld_multi_features.pkl`. Place the six trained weights in `checkpoint/` using the names below. The feature files and trained weights are supplied separately from the source code.
 
-In the original workspace layout, run the same scripts from `CRG-3/` and use `../data_extractor/` for the training commands. Inference also checks the workspace parent for the feature and checkpoint directories in that layout.
-
 On Linux, the GPU build requires an NVIDIA driver compatible with the CUDA 13.0 wheel.
 
 ```bash
 python3.12 -m venv .venv-crg
 source .venv-crg/bin/activate
 python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu130
-python -m pip install -r CRG3/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 On Windows, run these PowerShell commands with Python 3.12 or 3.13 to install the CPU build for inference or a short training check.
@@ -30,12 +28,12 @@ On Windows, run these PowerShell commands with Python 3.12 or 3.13 to install th
 python -m venv .venv-crg
 .\.venv-crg\Scripts\Activate.ps1
 python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r CRG3/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ## Reproduce the main report results
 
-`run.py` applies these defaults when `--dataset` is set. Both datasets use five graph layers, batch size 16, intra-modality history, adjacency from the layer input, standard cross-entropy and no auxiliary loss. The commands also set the gradient clipping norm to `1.0`, as in the saved experiments.
+The commands pass the dataset-specific settings used in the report. Both datasets use five graph layers, batch size 16, intra-modality history, adjacency from the layer input, standard cross-entropy and gradient clipping at `1.0`.
 
 | Dataset | Seeds | Window | Hidden size | Epochs | Learning rate | Weight decay | Dropout | Validation |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -48,6 +46,8 @@ python -m pip install -r CRG3/requirements.txt
 for seed in 2026 2030 4829; do
   python run.py --dataset IEMOCAP --seed "$seed" --device cuda \
     --data_path data_extractor/iemocap_multi_features.pkl \
+    --hidden 256 --local_window 13 --epochs 100 --lr 1e-5 --weight_decay 1e-4 --dropout 0.2 --validation_split ratio \
+    --graph_layers 5 --attention_history_scope intra --attention_adjacent_source input \
     --max_grad_norm 1.0 \
     --out_dir "checkpoint/retrain/IEMOCAP_seed${seed}" || break
 done
@@ -55,6 +55,8 @@ done
 for seed in 2026 2002 2025; do
   python run.py --dataset MELD --seed "$seed" --device cuda \
     --data_path data_extractor/meld_multi_features.pkl \
+    --hidden 128 --local_window 14 --epochs 60 --lr 3e-5 --weight_decay 1e-3 --dropout 0.4 --validation_split native \
+    --graph_layers 5 --attention_history_scope intra --attention_adjacent_source input \
     --max_grad_norm 1.0 \
     --out_dir "checkpoint/retrain/MELD_seed${seed}" || break
 done
@@ -66,6 +68,8 @@ done
 foreach ($seed in 2026, 2030, 4829) {
     python run.py --dataset IEMOCAP --seed $seed --device cuda `
         --data_path data_extractor/iemocap_multi_features.pkl `
+        --hidden 256 --local_window 13 --epochs 100 --lr 1e-5 --weight_decay 1e-4 --dropout 0.2 --validation_split ratio `
+        --graph_layers 5 --attention_history_scope intra --attention_adjacent_source input `
         --max_grad_norm 1.0 `
         --out_dir "checkpoint/retrain/IEMOCAP_seed${seed}"
     if ($LASTEXITCODE -ne 0) { break }
@@ -74,6 +78,8 @@ foreach ($seed in 2026, 2030, 4829) {
 foreach ($seed in 2026, 2002, 2025) {
     python run.py --dataset MELD --seed $seed --device cuda `
         --data_path data_extractor/meld_multi_features.pkl `
+        --hidden 128 --local_window 14 --epochs 60 --lr 3e-5 --weight_decay 1e-3 --dropout 0.4 --validation_split native `
+        --graph_layers 5 --attention_history_scope intra --attention_adjacent_source input `
         --max_grad_norm 1.0 `
         --out_dir "checkpoint/retrain/MELD_seed${seed}"
     if ($LASTEXITCODE -ne 0) { break }
@@ -117,4 +123,4 @@ The supplied checkpoints yield these mean test scores.
 
 ## Other experiments
 
-`python run.py --help` lists the training and ablation flags, including modality selection, `--graph_gate off`, `--no_causal_local_mixing`, `--no_selective_scan`, and `--modality_loss_weight`. Use `python evaluate_emotion_shift.py --help` for the shift and non-shift evaluation.
+`python run.py --help` lists the training and ablation flags, including modality selection, `--graph_gate off`, and `--no_selective_scan`.

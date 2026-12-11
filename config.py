@@ -9,7 +9,7 @@ ATTENTION_RELATION_GROUPINGS = ("separate", "merge_same_diff")
 DEFAULT_ATTENTION_ROLE_ORDER = "diff_same_adjacent_target"
 ATTENTION_ROLE_ORDERS = (DEFAULT_ATTENTION_ROLE_ORDER, "same_diff_adjacent_target",
                          "adjacent_diff_same_target")
-INPUT_MODALITY_MODES = ("t", "a", "v", "ta", "tv", "av", "tav")
+INPUT_MODALITY_MODES = ("t", "ta", "tv", "av", "tav")
 
 
 @dataclass
@@ -41,14 +41,12 @@ class ModelConfig:
     attention_role_order: str = DEFAULT_ATTENTION_ROLE_ORDER
     role_scan_mode: str = "forward"  # fixed: scan in role order
     no_selective_scan: bool = False  # mean-pool valid GMU role outputs instead of the SSM
-    no_causal_local_mixing: bool = False  # normalized roles enter the SSM without local GMU mixing
-    modality_loss_weight: float = 0.0  # weight of the mean auxiliary modality loss
+    modality_loss_weight: float = 0.0  # legacy concat checkpoint with modality heads
     modalities: str = "tav"
     speaker_embeddings: bool = False
     speaker_position_embeddings: bool = False  # legacy speaker + position checkpoints only
     speaker_embedding_count: int = 0  # resolved from the training dialogues
     legacy_relational_update: bool = False  # checkpoint metadata for the former gated baselines
-    input_dropout: float | None = None  # inherit dropout unless explicitly set
 
     def __post_init__(self, decoder_mode):
         if self.model_type != "crg3":
@@ -103,8 +101,6 @@ class ModelConfig:
             raise ValueError("Bidirectional role scan is retired. Use the original experiment source.")
         if self.no_selective_scan and self.graph_update_mode != "attention_joint":
             raise ValueError("no_selective_scan applies only to the attention_joint role block")
-        if self.no_causal_local_mixing and self.graph_update_mode != "attention_joint":
-            raise ValueError("no_causal_local_mixing applies only to the attention_joint role block")
         if self.joint_local_mixer != "gmu_tanh_no_uz":
             raise ValueError("Only the gmu_tanh_no_uz mixer is supported")
         if self.joint_local_kernel != "off" or self.joint_gate_normalization != "sigmoid":
@@ -113,8 +109,6 @@ class ModelConfig:
             raise ValueError("Model dimensions and graph_layers must be positive")
         if self.local_window < 0 or not 0 <= self.dropout < 1:
             raise ValueError("Invalid window or dropout")
-        if self.input_dropout is not None and not 0 <= self.input_dropout < 1:
-            raise ValueError("input_dropout must be in [0, 1)")
         if decoder_mode != "classifier":
             raise ValueError("Only classifier checkpoints are supported")
         if self.modalities not in INPUT_MODALITY_MODES:

@@ -150,8 +150,7 @@ class AttentionGraphLayer(nn.Module):
         self.read_proj = nn.ModuleDict({m: nn.Linear(d, d) for m in self.modalities})
         self.read_embedding = nn.ParameterDict({m: nn.Parameter(torch.zeros(d)) for m in self.modalities})
         self.scan = nn.ModuleDict({m: GatedRoleScanBlock(
-            d, cfg.d_state, cfg.d_conv, no_selective_scan=cfg.no_selective_scan,
-            no_causal_local_mixing=cfg.no_causal_local_mixing)
+            d, cfg.d_state, cfg.d_conv, no_selective_scan=cfg.no_selective_scan)
             for m in self.modalities})
         self.update = nn.ModuleDict({m: GateUpdate(d, cfg.dropout) for m in self.modalities})
         if cfg.graph_gate == "off":

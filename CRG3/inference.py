@@ -18,8 +18,9 @@ DATA_FILES = {
 def asset_directory(name):
     root = Path(__file__).resolve().parents[1]
     directory = root / name
-    if root.name == "CRG-3" and not directory.is_dir() and (root.parent / name).is_dir():
-        return root.parent / name
+    parent = root.parent
+    if not directory.is_dir() and all((parent / folder).is_dir() for folder in ("data_extractor", "checkpoint")):
+        return parent / name
     return directory
 
 
