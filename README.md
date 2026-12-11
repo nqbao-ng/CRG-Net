@@ -94,12 +94,7 @@ Each training directory contains `best_val.pt`, chosen by validation weighted F1
 
 `infer.py` loads the saved architecture from each checkpoint and evaluates the official test split. It uses `checkpoint/` and `data_extractor/` by default and selects CUDA when available. Each command prints accuracy, weighted F1 and Macro-F1 per checkpoint, followed by the mean and sample standard deviation when it evaluates all three.
 
-| Dataset | `checkpoint01.pt` | `checkpoint02.pt` | `checkpoint03.pt` |
-| --- | ---: | ---: | ---: |
-| IEMOCAP | 2026 | 2030 | 4829 |
-| MELD | 2026 | 2002 | 2025 |
-
-The files are prefixed by the dataset name, for example `IEMOCAP_checkpoint01.pt`.
+Use `IEMOCAP_checkpoint01.pt` through `IEMOCAP_checkpoint03.pt` for IEMOCAP and `MELD_checkpoint01.pt` through `MELD_checkpoint03.pt` for MELD.
 
 ```bash
 python infer.py --dataset IEMOCAP

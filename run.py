@@ -14,12 +14,12 @@ import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, f1_score
 from torch.utils.data import DataLoader, Subset, SubsetRandomSampler
 
-from CRG3.config import (ModelConfig, GRAPH_UPDATE_MODES, FUSION_MODES,
+from crg_net.config import (ModelConfig, GRAPH_UPDATE_MODES, FUSION_MODES,
                          ATTENTION_HISTORY_SCOPES, ATTENTION_RELATION_GROUPINGS, ATTENTION_ROLE_ORDERS,
                          INPUT_MODALITY_MODES, model_config_from_dict)
-from CRG3.data_loader import (Collator, GraphSmileDataset, NUM_CLASSES, to_device,
+from crg_net.data_loader import (Collator, GraphSmileDataset, NUM_CLASSES, to_device,
                        split_train_validation, session_id)
-from CRG3.model import CRG3, build_model
+from crg_net.model import CRG3, build_model
 
 
 _CHECKPOINT_ONLY_FIELDS = ("modality_loss_weight", "speaker_embedding_count",

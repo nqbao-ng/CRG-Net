@@ -8,8 +8,8 @@ from statistics import mean, stdev
 import torch
 from sklearn.metrics import accuracy_score, f1_score
 
-from CRG3.data_loader import GraphSmileDataset
-from CRG3.inference import DATA_FILES, asset_directory, predict_checkpoint
+from crg_net.data_loader import GraphSmileDataset
+from crg_net.inference import DATA_FILES, asset_directory, predict_checkpoint
 
 
 CLASSES = {
